@@ -315,7 +315,7 @@ function bar(){const n=cart.reduce((s,i)=>s+i.qty,0),b=$("#bar"),v=Math.max(0,su
 function bump(){const b=$('#bar');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 function renderMenu(){$("#chips").innerHTML=["Todos","Hambúrgueres","Pizzas","Combos","Porções","Bebidas","Sobremesas"].map(c=>`<button class="chip ${c==cat?"on":""}" data-a="cat" data-v="${c}">${c}</button>`).join("");
 const l=M.filter(m=>(cat=="Todos"||m.c==cat)&&NORM(m.n+" "+m.d).includes(q));
-$("#list").innerHTML=l.length?l.map(m=>`<article class="card"><div class="ph">${m.r?stack(m.r,"mini")+"<span class='tg'>Personalizável</span>":`<span class="em">${m.e}</span>`}</div><div class="cb"><h3>${m.n}</h3><p>${m.d}</p><div class="row"><b>${R(m.p)}</b><button class="btn" data-a="${m.r?"cust":"add"}" data-id="${m.id}">${m.r?"Montar o meu":"Adicionar"}</button>${X3[m.id]?`<button class="btn g" data-a="v3d" data-id="${m.id}">Ver em 3D</button>`:""}</div></div></article>`).join(""):(q?'<p class="mut">Nada encontrado. Tente outra palavra.</p>':'<p class="mut">Ainda não há itens em '+cat+'.</p>');fitMini()}
+$("#list").innerHTML=l.length?l.map(m=>`<article class="card"><div class="ph">${m.r?stack(m.r,"mini")+"<span class='tg'>Personalizável</span>":`<span class="em">${m.e}</span>`}</div><div class="cb"><h3>${m.n}</h3><p>${m.d}</p><div class="row"><b>${R(m.p)}</b><button class="btn" data-a="${m.r?"cust":"add"}" data-id="${m.id}">${m.r?"Montar o meu":"Adicionar"}</button>${m.id=="xb"?`<button class="btn g" data-a="arxb">Ver em 3D / AR</button>`:""}${X3[m.id]?`<button class="btn g" data-a="v3d" data-id="${m.id}">Ver em 3D</button>`:""}</div></div></article>`).join(""):(q?'<p class="mut">Nada encontrado. Tente outra palavra.</p>':'<p class="mut">Ainda não há itens em '+cat+'.</p>');fitMini()}
 function fitMini(){document.querySelectorAll(".ph,.cimg").forEach(p=>{const m=p.querySelector(".mini");if(!m)return;m.style.width="";const r=m.getBoundingClientRect(),mx=p.clientHeight-(p.classList.contains("ph")?44:22);if(r.height>mx&&r.height>0)m.style.width=Math.floor(r.width*mx/r.height)+"px"})}
 window.addEventListener("resize",fitMini);
 function show(h,keep){const m=$("#m"),t=m.scrollTop;m.innerHTML=h;m.hidden=false;document.body.style.overflow="hidden";m.scrollTop=keep?t:0;view="";bar()}
@@ -521,4 +521,54 @@ act.ar=async()=>{const rec={...B.it.rec},name=get(B.it.pid).n;arClose();
   v.addEventListener('ar-status',e=>{if(e.detail.status=='failed')msg.textContent='Não foi possível abrir a câmera. Verifique a permissão e tente de novo.'});
  }catch(e){msg.textContent='Não foi possível carregar o 3D. Verifique a internet e tente de novo.'}};
 </script>
+<script>
+/* X-Burger em 3D/AR, modelado a partir da foto. Unidades em metros. */
+const XB_D=.12; /* diâmetro do pão: ajuste ao tamanho real */
+function xbModel(){const T=THREE,g=new T.Group(),R=XB_D/2;let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const tex=(base,dots,n,a,b)=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);
+ for(let i=0;i<n;i++){x.globalAlpha=.15+rnd()*.5;x.fillStyle=dots[rnd()*dots.length|0];x.beginPath();x.arc(rnd()*512,rnd()*512,a+rnd()*(b-a),0,7);x.fill()}
+ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t};
+const M=(o)=>new T.MeshStandardMaterial(Object.assign({metalness:0,side:T.DoubleSide},o));
+const meat=M({map:tex('#6b4028',['#2e170c','#8d5a38','#4a2816','#a8714a','#1f0f08'],2600,2,11),roughness:.75});
+const bun=M({map:tex('#c56a16',['#a8520c','#d98a2b','#b86010'],700,3,22),roughness:.32});
+const crumb=M({map:tex('#d89a48',['#b8772c','#eab868'],900,2,8),roughness:.8});
+const cheese=M({color:new T.Color('#ffb400').convertSRGBToLinear(),roughness:.38});
+const mesh=(G,m,y)=>{G.computeVertexNormals();const o=new T.Mesh(G,m);o.position.y=y;g.add(o);return o};
+/* sólido de revolução com borda irregular */
+const lathe=(pts,m,y,amp,ph)=>{const G=new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0]*R,p[1])),96),p=G.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),h=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),r=Math.hypot(x,z)/R;
+  const k=1+amp*r*(Math.sin(a*5+ph)*.5+Math.sin(a*11+ph*3)*.3+Math.sin(a*23+ph+h*900)*.2);
+  p.setXYZ(i,x*k,h+(amp?Math.sin(a*17+ph+r*14)*.0012*r:0),z*k)}return mesh(G,m,y)};
+/* fatia de queijo derretido: cobre a carne e escorre pela borda */
+const slice=(y,rot)=>{const N=32,W=R*2.15,G=new T.PlaneGeometry(W,W,N,N),p=G.attributes.position,c=Math.cos(rot),n=Math.sin(rot);
+ for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getY(i);const xr=x*c-z*n,zr=x*n+z*c,d=Math.hypot(xr,zr),a=Math.atan2(zr,xr),edge=R*1.03;let h=.0012;
+  if(d>edge){const over=d-edge,drip=.6+Math.pow(Math.max(0,Math.sin(a*4+rot*5)),3)*1.3,k=(edge+Math.min(over,.004)*.6)/d;h-=Math.min(over*drip,.017);p.setXYZ(i,xr*k,h,zr*k)}else p.setXYZ(i,xr,h,zr)}
+ mesh(G,cheese,y)};
+/* pão de baixo */
+lathe([[0,0],[.8,0],[.93,.003],[.99,.008],[.97,.014],[.9,.016]],bun,0,0,0);
+lathe([[.9,.016],[0,.0165]],crumb,0,0,0);
+let y=.0165;
+[.4,2.3,4.1].forEach((ph,i)=>{lathe([[0,0],[.82,0],[.98,.003],[1.04,.008],[.97,.013],[.8,.015],[0,.015]],meat,y,.09,ph);y+=.0152;slice(y,[.75,.15,-.55][i]);y+=.0025});
+/* pão de cima */
+lathe([[0,0],[.9,0]],crumb,y,0,0);
+lathe([[.9,0],[1.03,.003],[1.05,.009],[1,.018],[.9,.028],[.74,.036],[.52,.042],[.28,.0455],[0,.047]],bun,y,0,0);
+return g}
+act.arxb=async()=>{arClose();const m=get('xb');
+ const w=document.createElement('div');w.id='ar';w.setAttribute('role','dialog');w.innerHTML='<button class="arx" aria-label="Fechar">✕</button><p>Preparando o X-Burger…</p>';
+ document.body.appendChild(w);w.querySelector('.arx').onclick=arClose;const msg=w.querySelector('p');
+ try{if(!window.THREE)throw 0;
+  await arLoad('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js');
+  await arLoad('https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer-umd.min.js');
+  const glb=await new Promise(ok=>new THREE.GLTFExporter().parse(xbModel(),ok,{binary:true}));
+  if(!w.isConnected)return;
+  arURL=URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}));
+  const v=document.createElement('model-viewer');
+  Object.entries({src:arURL,alt:m.n+' em 3D',ar:'','ar-modes':'webxr quick-look','ar-scale':'fixed','camera-controls':'','auto-rotate':'','camera-orbit':'0deg 75deg auto','shadow-intensity':'1','environment-image':'neutral'}).forEach(([k,x])=>v.setAttribute(k,x));
+  v.innerHTML='<button slot="ar-button" class="argo">Ver na minha mesa</button>';
+  w.insertBefore(v,msg);msg.textContent='Arraste para girar. Toque em “Ver na minha mesa” para abrir a câmera.';
+  v.addEventListener('load',()=>{if(!v.canActivateAR)msg.textContent='Arraste para girar. A câmera em AR funciona em celulares compatíveis, com o site publicado em https.'});
+  v.addEventListener('ar-status',e=>{if(e.detail.status=='failed')msg.textContent='Não foi possível abrir a câmera. Verifique a permissão e tente de novo.'});
+ }catch(e){msg.textContent='Não foi possível carregar o 3D. Verifique a internet e tente de novo.'}};
+</script>
+<script>renderMenu();</script>
 </body></html>
