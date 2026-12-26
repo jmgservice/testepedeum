@@ -280,6 +280,7 @@ catch(e){host.innerHTML=pzImg(B.it.rec)}}
 const ordOf=m=>m.r.zb?PORD:ORD,fixOf=m=>m.r.zb?PFIX:FIX,isPz=m=>!!(m&&m.r&&m.r.zb),um=m=>isPz(m)?"uma pizza":"um lanche";
 
 const M=[
+{id:"xbg",c:CATS[0],n:"X-Burguer Triplo",d:"Pão brioche, três carnes e três queijos derretidos.",p:36,r:{pt:1,que:3,car:3,pb:1}},
 {id:"xb",c:CATS[0],n:"X-Burger",d:"Pão, carne 150g, queijo, alface e tomate.",p:24,r:{pt:1,alf:1,tom:1,que:1,car:1,pb:1}},
 {id:"xbc",c:CATS[0],n:"X-Bacon",d:"Pão, carne 150g, queijo, bacon, alface e tomate.",p:29,r:{pt:1,alf:1,tom:1,que:1,bac:1,car:1,pb:1}},
 {id:"xt",c:CATS[0],n:"X-Tudo",d:"Duas carnes, queijo, bacon, ovo, alface, tomate e cebola.",p:38,r:{pt:1,alf:1,tom:1,ceb:1,que:1,ovo:1,bac:1,car:2,pb:1}},
@@ -315,7 +316,7 @@ function bar(){const n=cart.reduce((s,i)=>s+i.qty,0),b=$("#bar"),v=Math.max(0,su
 function bump(){const b=$('#bar');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
 function renderMenu(){$("#chips").innerHTML=["Todos","Hambúrgueres","Pizzas","Combos","Porções","Bebidas","Sobremesas"].map(c=>`<button class="chip ${c==cat?"on":""}" data-a="cat" data-v="${c}">${c}</button>`).join("");
 const l=M.filter(m=>(cat=="Todos"||m.c==cat)&&NORM(m.n+" "+m.d).includes(q));
-$("#list").innerHTML=l.length?l.map(m=>`<article class="card"><div class="ph">${m.r?stack(m.r,"mini")+"<span class='tg'>Personalizável</span>":`<span class="em">${m.e}</span>`}</div><div class="cb"><h3>${m.n}</h3><p>${m.d}</p><div class="row"><b>${R(m.p)}</b><button class="btn" data-a="${m.r?"cust":"add"}" data-id="${m.id}">${m.r?"Montar o meu":"Adicionar"}</button>${m.id=="xb"?`<button class="btn g" data-a="arxb">Ver em 3D / AR</button>`:""}${X3[m.id]?`<button class="btn g" data-a="v3d" data-id="${m.id}">Ver em 3D</button>`:""}</div></div></article>`).join(""):(q?'<p class="mut">Nada encontrado. Tente outra palavra.</p>':'<p class="mut">Ainda não há itens em '+cat+'.</p>');fitMini()}
+$("#list").innerHTML=l.length?l.map(m=>`<article class="card"><div class="ph">${m.r?stack(m.r,"mini")+"<span class='tg'>Personalizável</span>":`<span class="em">${m.e}</span>`}</div><div class="cb"><h3>${m.n}</h3><p>${m.d}</p><div class="row"><b>${R(m.p)}</b><button class="btn" data-a="${m.r?"cust":"add"}" data-id="${m.id}">${m.r?"Montar o meu":"Adicionar"}</button>${m.r&&!m.r.zb?`<button class="btn g" data-a="ar" data-id="${m.id}">Ver em 3D</button>`:""}${X3[m.id]?`<button class="btn g" data-a="v3d" data-id="${m.id}">Ver em 3D</button>`:""}</div></div></article>`).join(""):(q?'<p class="mut">Nada encontrado. Tente outra palavra.</p>':'<p class="mut">Ainda não há itens em '+cat+'.</p>');fitMini()}
 function fitMini(){document.querySelectorAll(".ph,.cimg").forEach(p=>{const m=p.querySelector(".mini");if(!m)return;m.style.width="";const r=m.getBoundingClientRect(),mx=p.clientHeight-(p.classList.contains("ph")?44:22);if(r.height>mx&&r.height>0)m.style.width=Math.floor(r.width*mx/r.height)+"px"})}
 window.addEventListener("resize",fitMini);
 function show(h,keep){const m=$("#m"),t=m.scrollTop;m.innerHTML=h;m.hidden=false;document.body.style.overflow="hidden";m.scrollTop=keep?t:0;view="";bar()}
@@ -474,6 +475,8 @@ renderMenu();bar();
 .arb{width:100%;margin-bottom:14px}
 #ar{position:fixed;inset:0;z-index:99;background:#281a13;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #ar model-viewer{flex:1;width:100%;min-height:0;--poster-color:transparent}
+#ar .artip{position:absolute;left:18px;right:18px;bottom:90px;padding:12px;border-radius:12px;background:rgba(0,0,0,.72);color:#fff;text-align:center;font-size:15px}
+#ar .artip[hidden]{display:none}
 #ar p{margin:0;padding:12px 18px;text-align:center;font-size:14px}
 #ar .arx{align-self:flex-end;margin:10px;width:44px;height:44px;border:0;border-radius:50%;font-size:20px;background:#fff;color:#281a13}
 #ar .argo{position:absolute;left:18px;right:18px;bottom:16px;padding:15px;border:0;border-radius:14px;font:700 16px inherit;background:#ffb300;color:#281a13}
@@ -489,23 +492,35 @@ const disc=(r,h,c,wave,n)=>{const G=new T.CylinderGeometry(r,r,h,n||48,1),p=G.at
  if(wave)for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),d=Math.hypot(x,z)/r,a=Math.atan2(z,x);p.setY(i,p.getY(i)+Math.sin(a*9)*wave*d)}
  G.computeVertexNormals();return add(G,c,0,y+h/2)};
 const ring=(n,d,f)=>{for(let i=0;i<n;i++){const a=i/n*6.2832+.4;f(Math.cos(a)*d,Math.sin(a)*d,a)}};
+const tex=(base,cores,n,raio)=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+ for(let i=0;i<n;i++){x.globalAlpha=.25+Math.random()*.4;x.fillStyle=cores[i%cores.length];x.beginPath();x.arc(Math.random()*256,Math.random()*256,1+Math.random()*raio,0,6.29);x.fill()}
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+const tmat=(map,roughness)=>new T.MeshStandardMaterial({map,roughness,metalness:0});
+const bunM=tmat(tex('#c4681c',['#a84f10','#d98628','#8f4009'],500,9),.38),miolo=tmat(tex('#dc9a48',['#f0bd70','#b8701f'],600,5),.8),meat=tmat(tex('#5c3424',['#2b150c','#8a5a42','#3f2014','#a2735a'],1400,6),.7),chz=tmat(tex('#ffb800',['#ffc61a','#f5a800'],120,22),.35);chz.side=T.DoubleSide;
+const put=(G,m,py)=>{const o=new T.Mesh(G,m);o.position.y=py;g.add(o);return o};
 const make={
- pb:()=>{disc(R*.96,.016,'#d98a3d');y+=.016},
- car:()=>{disc(R*1.02,.015,'#5a3022',.0008,24);y+=.015},
- que:()=>{const m=add(new T.BoxGeometry(R*1.65,.003,R*1.65),'#ffc531',0,y+.0015);m.rotation.y=y*90;y+=.003},
+ pb:()=>{const h=.016,G=new T.LatheGeometry([[0,0],[.8,0],[.94,.15],[1.01,.6],[1.03,.9],[.97,1],[0,.92]].map(v=>new T.Vector2(v[0]*R,v[1]*h)),56);put(G,bunM,y);y+=h*.93},
+ car:()=>{const h=.016,G=new T.CylinderGeometry(R,R,h,72,4),q=G.attributes.position,s0=Math.random()*9;
+  for(let i=0;i<q.count;i++){const x=q.getX(i),v=q.getY(i),z=q.getZ(i),a=Math.atan2(z,x),d=Math.hypot(x,z)/R,k=1+d*(.05*Math.sin(a*5+s0)+.035*Math.sin(a*13+v*700)+.025*Math.sin(a*29+v*1300));
+  q.setXYZ(i,x*k*1.03,v+.0014*Math.sin(x*520+s0)*Math.cos(z*610),z*k*1.03)}G.computeVertexNormals();put(G,meat,y+h/2);y+=h*.92},
+ que:()=>{const L=R*1.78,G=new T.PlaneGeometry(L,L,30,30);G.rotateX(-1.5708);const q=G.attributes.position,s0=Math.random()*9;
+  for(let i=0;i<q.count;i++){const x=q.getX(i),z=q.getZ(i),d=Math.hypot(x,z),a=Math.atan2(z,x),fora=Math.max(0,d-R*.93);
+  const k=d>R*1.04?(R*1.04+(d-R*1.04)*.25)/d:1;q.setXYZ(i,x*k,-Math.min(.015,fora*(.7+.35*Math.sin(a*7+s0))),z*k)}
+  G.computeVertexNormals();put(G,chz,y+.0012).rotation.y=s0;y+=.0028},
  alf:()=>{disc(R*1.12,.003,'#5fb844',.004);y+=.006},
  tom:()=>{ring(3,R*.42,(x,z)=>add(new T.CylinderGeometry(R*.5,R*.5,.006,32),'#e5412d',x,y+.003+(x>0?.0004:0),z));y+=.0065},
  ceb:()=>{ring(4,R*.4,(x,z,a)=>{const m=add(new T.TorusGeometry(R*.38,.0018,8,32),'#c9a0dc',x,y+.0022+a*.0001,z);m.rotation.x=1.5708});y+=.0045},
  pic:()=>{ring(5,R*.55,(x,z)=>add(new T.CylinderGeometry(R*.24,R*.24,.004,24),'#7fae3a',x,y+.002,z));y+=.0045},
  ovo:()=>{disc(R*.92,.004,'#fff8ec',.0012);const m=add(new T.SphereGeometry(R*.32,32,16),'#ffb300',0,y+.004);m.scale.y=.55;y+=.01},
  bac:()=>{[-.45,0,.45].forEach(k=>{const G=new T.BoxGeometry(R*2.1,.0025,R*.36,24,1,1),p=G.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+Math.sin(p.getX(i)*260)*.0018);G.computeVertexNormals();add(G,'#c8402f',0,y+.0033,k*R)});y+=.0065},
- pt:()=>{const h=.033,G=new T.SphereGeometry(R,48,20,0,6.2832,0,1.5708);G.scale(1,h/R,1);add(G,'#d98a3d',0,y);
-  add(new T.CircleGeometry(R,48),'#e9b36a',0,y).rotation.x=1.5708;
-  for(let i=0;i<60;i++){const d=Math.sqrt((i+.5)/60)*R*.75,a=i*2.4;const m=add(new T.SphereGeometry(.0017,8,6),'#fbe7b5',Math.cos(a)*d,y+h*Math.sqrt(1-d*d/R/R),Math.sin(a)*d);m.scale.y=.5}y+=h}};
-[...ORD].reverse().forEach(k=>{for(let i=0;i<(rec[k]||0);i++)make[k]()});return g}
+ pt:()=>{const h=.033,G=new T.SphereGeometry(R,48,20,0,6.2832,0,1.5708);G.scale(1,h/R,1);G.scale(1.04,1,1.04);put(G,bunM,y);
+  put(new T.CircleGeometry(R*1.04,48),miolo,y).rotation.x=1.5708;
+  for(let i=0;i<(rec.que>2?0:60);i++){const d=Math.sqrt((i+.5)/60)*R*.75,a=i*2.4;const m=add(new T.SphereGeometry(.0017,8,6),'#fbe7b5',Math.cos(a)*d,y+h*Math.sqrt(1-d*d/R/R),Math.sin(a)*d);m.scale.y=.5}y+=h}};
+make.pb();for(let i=0;i<Math.max(rec.car||0,rec.que||0);i++){if(i<(rec.car||0))make.car();if(i<(rec.que||0))make.que()}
+[...ORD].reverse().forEach(k=>{if(k=='pb'||k=='car'||k=='que')return;for(let i=0;i<(rec[k]||0);i++)make[k]()});return g}
 let arURL=null;
 function arClose(){const e=document.getElementById('ar');if(e)e.remove();if(arURL)URL.revokeObjectURL(arURL);arURL=null}
-act.ar=async()=>{const rec={...B.it.rec},name=get(B.it.pid).n;arClose();
+act.ar=async d=>{const sel=d&&d.id?get(d.id):get(B.it.pid),rec={...(d&&d.id?sel.r:B.it.rec)},name=sel.n;arClose();
  const w=document.createElement('div');w.id='ar';w.setAttribute('role','dialog');w.innerHTML='<button class="arx" aria-label="Fechar">✕</button><p>Preparando o seu lanche…</p>';
  document.body.appendChild(w);w.querySelector('.arx').onclick=arClose;const msg=w.querySelector('p');
  try{await arLoad('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js');
@@ -515,60 +530,11 @@ act.ar=async()=>{const rec={...B.it.rec},name=get(B.it.pid).n;arClose();
   arURL=URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}));
   const v=document.createElement('model-viewer');
   Object.entries({src:arURL,alt:name+' em 3D',ar:'','ar-modes':'webxr quick-look','ar-scale':'fixed','camera-controls':'','camera-orbit':'0deg 70deg auto','shadow-intensity':'1'}).forEach(([k,x])=>v.setAttribute(k,x));
-  v.innerHTML='<button slot="ar-button" class="argo">Abrir a câmera</button>';
+  v.innerHTML='<button slot="ar-button" class="argo">Abrir a câmera</button><div slot="ar-prompt" class="artip">Aponte para a mesa e mova o celular devagar, de um lado para o outro</div><div class="artip arlost" hidden>Ainda procurando a mesa. Acenda mais luz ou coloque um guardanapo estampado onde o lanche vai ficar.</div>';
+  v.addEventListener('ar-tracking',e=>{v.querySelector('.arlost').hidden=e.detail.status!='not-tracking'});
   w.insertBefore(v,msg);msg.textContent='Toque em “Abrir a câmera” e aponte para a mesa. O lanche aparece em tamanho real.';
   v.addEventListener('load',()=>{if(!v.canActivateAR)msg.textContent='Este aparelho ou navegador não abre a câmera em realidade aumentada. Gire o lanche com o dedo, ou teste no Chrome (Android) ou Safari (iPhone).'});
   v.addEventListener('ar-status',e=>{if(e.detail.status=='failed')msg.textContent='Não foi possível abrir a câmera. Verifique a permissão e tente de novo.'});
  }catch(e){msg.textContent='Não foi possível carregar o 3D. Verifique a internet e tente de novo.'}};
 </script>
-<script>
-/* X-Burger em 3D/AR, modelado a partir da foto. Unidades em metros. */
-const XB_D=.12; /* diâmetro do pão: ajuste ao tamanho real */
-function xbModel(){const T=THREE,g=new T.Group(),R=XB_D/2;let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
-const tex=(base,dots,n,a,b)=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);
- for(let i=0;i<n;i++){x.globalAlpha=.15+rnd()*.5;x.fillStyle=dots[rnd()*dots.length|0];x.beginPath();x.arc(rnd()*512,rnd()*512,a+rnd()*(b-a),0,7);x.fill()}
- const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t};
-const M=(o)=>new T.MeshStandardMaterial(Object.assign({metalness:0,side:T.DoubleSide},o));
-const meat=M({map:tex('#6b4028',['#2e170c','#8d5a38','#4a2816','#a8714a','#1f0f08'],2600,2,11),roughness:.75});
-const bun=M({map:tex('#c56a16',['#a8520c','#d98a2b','#b86010'],700,3,22),roughness:.32});
-const crumb=M({map:tex('#d89a48',['#b8772c','#eab868'],900,2,8),roughness:.8});
-const cheese=M({color:new T.Color('#ffb400').convertSRGBToLinear(),roughness:.38});
-const mesh=(G,m,y)=>{G.computeVertexNormals();const o=new T.Mesh(G,m);o.position.y=y;g.add(o);return o};
-/* sólido de revolução com borda irregular */
-const lathe=(pts,m,y,amp,ph)=>{const G=new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0]*R,p[1])),96),p=G.attributes.position;
- for(let i=0;i<p.count;i++){const x=p.getX(i),h=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),r=Math.hypot(x,z)/R;
-  const k=1+amp*r*(Math.sin(a*5+ph)*.5+Math.sin(a*11+ph*3)*.3+Math.sin(a*23+ph+h*900)*.2);
-  p.setXYZ(i,x*k,h+(amp?Math.sin(a*17+ph+r*14)*.0012*r:0),z*k)}return mesh(G,m,y)};
-/* fatia de queijo derretido: cobre a carne e escorre pela borda */
-const slice=(y,rot)=>{const N=32,W=R*2.15,G=new T.PlaneGeometry(W,W,N,N),p=G.attributes.position,c=Math.cos(rot),n=Math.sin(rot);
- for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getY(i);const xr=x*c-z*n,zr=x*n+z*c,d=Math.hypot(xr,zr),a=Math.atan2(zr,xr),edge=R*1.03;let h=.0012;
-  if(d>edge){const over=d-edge,drip=.6+Math.pow(Math.max(0,Math.sin(a*4+rot*5)),3)*1.3,k=(edge+Math.min(over,.004)*.6)/d;h-=Math.min(over*drip,.017);p.setXYZ(i,xr*k,h,zr*k)}else p.setXYZ(i,xr,h,zr)}
- mesh(G,cheese,y)};
-/* pão de baixo */
-lathe([[0,0],[.8,0],[.93,.003],[.99,.008],[.97,.014],[.9,.016]],bun,0,0,0);
-lathe([[.9,.016],[0,.0165]],crumb,0,0,0);
-let y=.0165;
-[.4,2.3,4.1].forEach((ph,i)=>{lathe([[0,0],[.82,0],[.98,.003],[1.04,.008],[.97,.013],[.8,.015],[0,.015]],meat,y,.09,ph);y+=.0152;slice(y,[.75,.15,-.55][i]);y+=.0025});
-/* pão de cima */
-lathe([[0,0],[.9,0]],crumb,y,0,0);
-lathe([[.9,0],[1.03,.003],[1.05,.009],[1,.018],[.9,.028],[.74,.036],[.52,.042],[.28,.0455],[0,.047]],bun,y,0,0);
-return g}
-act.arxb=async()=>{arClose();const m=get('xb');
- const w=document.createElement('div');w.id='ar';w.setAttribute('role','dialog');w.innerHTML='<button class="arx" aria-label="Fechar">✕</button><p>Preparando o X-Burger…</p>';
- document.body.appendChild(w);w.querySelector('.arx').onclick=arClose;const msg=w.querySelector('p');
- try{if(!window.THREE)throw 0;
-  await arLoad('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js');
-  await arLoad('https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer-umd.min.js');
-  const glb=await new Promise(ok=>new THREE.GLTFExporter().parse(xbModel(),ok,{binary:true}));
-  if(!w.isConnected)return;
-  arURL=URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}));
-  const v=document.createElement('model-viewer');
-  Object.entries({src:arURL,alt:m.n+' em 3D',ar:'','ar-modes':'webxr quick-look','ar-scale':'fixed','camera-controls':'','auto-rotate':'','camera-orbit':'0deg 75deg auto','shadow-intensity':'1','environment-image':'neutral'}).forEach(([k,x])=>v.setAttribute(k,x));
-  v.innerHTML='<button slot="ar-button" class="argo">Ver na minha mesa</button>';
-  w.insertBefore(v,msg);msg.textContent='Arraste para girar. Toque em “Ver na minha mesa” para abrir a câmera.';
-  v.addEventListener('load',()=>{if(!v.canActivateAR)msg.textContent='Arraste para girar. A câmera em AR funciona em celulares compatíveis, com o site publicado em https.'});
-  v.addEventListener('ar-status',e=>{if(e.detail.status=='failed')msg.textContent='Não foi possível abrir a câmera. Verifique a permissão e tente de novo.'});
- }catch(e){msg.textContent='Não foi possível carregar o 3D. Verifique a internet e tente de novo.'}};
-</script>
-<script>renderMenu();</script>
 </body></html>
